@@ -1,5 +1,13 @@
 const connection = require('../mysql-connector');
 
+const parseDeviceId = (value) => {
+    const id = Number(value);
+    if (!/^\d+$/.test(value) || !Number.isSafeInteger(id) || id < 1) {
+        return null;
+    }
+    return id;
+};
+
 const getDevices = (_req, res) => {
     const sql = 'SELECT id, name, description, state, type FROM Devices ORDER BY id';
 
@@ -15,9 +23,9 @@ const getDevices = (_req, res) => {
 };
 
 const getDeviceById = (req, res) => {
-    const { id } = Number(req.params);
+    const id = parseDeviceId(req.params.id);
 
-    if (!/^\d+$/.test(req.params.id) || !Number.isSafeInteger(id) || id < 1) {
+    if (id === null) {
         return res.status(400).json({ mensaje: 'El id debe ser un entero positivo' });
     }
 
@@ -71,6 +79,29 @@ const createDevice = (req, res) => {
     });
 };
 
+const deleteDevice = (req, res) => {
+    const id = parseDeviceId(req.params.id);
+
+    if (id === null) {
+        return res.status(400).json({ mensaje: 'El id debe ser un entero positivo' });
+    }
+
+    const sql = 'DELETE FROM Devices WHERE id = ?';
+
+    connection.query(sql, [id], (error, result) => {
+        if (error) {
+            console.error('Error al eliminar el dispositivo:', error);
+            return res.status(500).json({ mensaje: 'No se pudo eliminar el dispositivo' });
+        }
+
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ mensaje: 'Dispositivo no encontrado' });
+        }
+
+        res.status(204).end();
+    });
+};
+
 const changeDeviceState = (req, res) => {
     if (req.body.id == null) {
         return res.status(409).json({ mensaje: 'No estaba el id' });
@@ -81,4 +112,4 @@ const changeDeviceState = (req, res) => {
     res.json({ mensaje: 'salio todo bien' });
 };
 
-module.exports = { getDevices, getDeviceById, createDevice, changeDeviceState };
+module.exports = { getDevices, getDeviceById, createDevice, deleteDevice, changeDeviceState };
