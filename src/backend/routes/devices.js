@@ -5,6 +5,7 @@ const router = express.Router();
 
 router.get('/devices', devicesController.getDevices);
 router.get('/devices/:id', devicesController.getDeviceById);
+router.post('/devices', devicesController.createDevice);
 router.post('/cambiarEstado', devicesController.changeDeviceState);
 
 module.exports = router;

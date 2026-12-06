@@ -1,31 +1,77 @@
 const connection = require('../mysql-connector');
 
-function getDevices(req, res) {
-    connection.query('SELECT * FROM Devices', function (error, devices) {
+const getDevices = (_req, res) => {
+    const sql = 'SELECT id, name, description, state, type FROM Devices ORDER BY id';
+
+    connection.query(sql, (error, devices) => {
         if (error) {
             console.error('Error al consultar los dispositivos:', error);
-            return res.status(500).json({ mensaje: 'No funciono la consulta' });
+            return res.status(500).json({
+                mensaje: 'No se pudo consultar la lista de dispositivos'
+            });
         }
         res.json(devices);
     });
-}
+};
 
-function getDeviceById(req, res) {
-    const id = Number(req.params.id);
+const getDeviceById = (req, res) => {
+    const { id } = Number(req.params);
+
     if (!/^\d+$/.test(req.params.id) || !Number.isSafeInteger(id) || id < 1) {
         return res.status(400).json({ mensaje: 'El id debe ser un entero positivo' });
     }
 
-    connection.query('SELECT * FROM Devices WHERE id = ?', [id], function (error, devices) {
+    const sql = 'SELECT id, name, description, state, type FROM Devices WHERE id = ?';
+
+    connection.query(sql, [id], (error, devices) => {
         if (error) {
             console.error('Error al consultar el dispositivo:', error);
-            return res.status(500).json({ mensaje: 'No funciono la consulta' });
+            return res.status(500).json({ mensaje: 'No se pudo realizar la consulta' });
         }
-        res.json(devices);
-    });
-}
 
-function changeDeviceState(req, res) {
+        const device = devices[0]; //
+        if (!device) {
+            return res.status(404).json({ mensaje: 'Dispositivo no encontrado' });
+        }
+
+        res.json(device);
+    });
+};
+
+const createDevice = (req, res) => {
+    const { name, description, type, state = 0 } = req.body || {};
+    const deviceName = typeof name === 'string' ? name.trim() : '';
+
+    if (!deviceName || deviceName.length > 32) {
+        return res.status(400).json({ mensaje: 'El nombre de dispositivo tener entre 1 y 32 caracteres' });
+    }
+
+    if (typeof description !== 'string' || description.length > 64) {
+        return res.status(400).json({ mensaje: 'La descripción debe ser un texto de hasta 64 caracteres' });
+    }
+
+    if (type !== 0 && type !== 1) {
+        return res.status(400).json({ mensaje: 'El tipo de dispositivo debe ser 0 o 1' });
+    }
+
+    if (state !== 0 && state !== 1) {
+        return res.status(400).json({ mensaje: 'El estado de dispositivo debe ser 0 o 1' });
+    }
+
+    const sql = 'INSERT INTO Devices (name, description, state, type) VALUES (?, ?, ?, ?)';
+
+    connection.query(sql, [deviceName, description, state, type], (error, result) => {
+        if (error) {
+            console.error('Error al crear el dispositivo:', error);
+            return res.status(500).json({ mensaje: 'No se pudo crear el dispositivo' });
+        }
+
+        const device = { id: result.insertId, name: deviceName, description, state, type };
+        res.status(201).json(device);
+    });
+};
+
+const changeDeviceState = (req, res) => {
     if (req.body.id == null) {
         return res.status(409).json({ mensaje: 'No estaba el id' });
     }
@@ -33,6 +79,6 @@ function changeDeviceState(req, res) {
     console.log(req.body.id);
     console.log(req.body.state);
     res.json({ mensaje: 'salio todo bien' });
-}
+};
 
-module.exports = { getDevices, getDeviceById, changeDeviceState };
+module.exports = { getDevices, getDeviceById, createDevice, changeDeviceState };
