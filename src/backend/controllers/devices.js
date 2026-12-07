@@ -172,6 +172,5 @@ module.exports = {
     getDeviceById,
     createDevice,
     updateDevice,
-    deleteDevice,
-    changeDeviceState
+    deleteDevice
 };
