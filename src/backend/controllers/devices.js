@@ -50,7 +50,7 @@ const getDeviceById = (req, res) => {
 
 /**
  * Creates a device and responds with 201 and the saved device.
- * @param {import('express').Request} req - Request with name, description, type, and optional state in the body. State defaults to 0.
+ * @param {import('express').Request} req - Request with name, description, type, and optional numeric state in the body. State accepts 0 or 1 and defaults to 0.
  * @param {import('express').Response} res - Express response.
  */
 const createDevice = (req, res) => {

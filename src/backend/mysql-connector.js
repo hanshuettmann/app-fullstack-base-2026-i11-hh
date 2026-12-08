@@ -2,7 +2,7 @@
 
 var mysql = require('mysql');
 
-var connection = mysql.createConnection({
+var pool = mysql.createPool({
     host     : 'mysql-server',
     port     : '3306',
     user     : 'root',
@@ -10,16 +10,6 @@ var connection = mysql.createConnection({
     database : 'smart_home'
 });
 
-//=======[ Main module code ]==================================================
-
-connection.connect(function(err) {
-    if (err) {
-        console.error('Error while connect to DB: ' + err.stack);
-        return;
-    }
-    console.log('Connected to DB under thread ID: ' + connection.threadId);
-});
-
-module.exports = connection;
+module.exports = pool;
 
 //=======[ End of file ]=======================================================
