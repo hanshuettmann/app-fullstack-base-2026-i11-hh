@@ -1,5 +1,10 @@
 const connection = require('../mysql-connector');
 
+/**
+ * Sends the list of devices as JSON, ordered by ID.
+ * @param {import('express').Request} _req - Unused Express request.
+ * @param {import('express').Response} res - Express response.
+ */
 const getDevices = (_req, res) => {
     const sql = 'SELECT id, name, description, state, type FROM Devices ORDER BY id';
 
@@ -14,6 +19,11 @@ const getDevices = (_req, res) => {
     });
 };
 
+/**
+ * Sends the device as JSON or responds with 404 if the ID does not exist.
+ * @param {import('express').Request} req - Request with the device ID in the route parameters.
+ * @param {import('express').Response} res - Express response.
+ */
 const getDeviceById = (req, res) => {
     const id = parseDeviceId(req.params.id);
 
@@ -38,6 +48,11 @@ const getDeviceById = (req, res) => {
     });
 };
 
+/**
+ * Creates a device and responds with 201 and the saved device.
+ * @param {import('express').Request} req - Request with name, description, type, and optional state in the body. State defaults to 0.
+ * @param {import('express').Response} res - Express response.
+ */
 const createDevice = (req, res) => {
     const { name, description, type, state = 0 } = req.body || {};
     const deviceName = normalizeDeviceName(name);
@@ -60,6 +75,11 @@ const createDevice = (req, res) => {
     });
 };
 
+/**
+ * Updates the supplied device fields and responds with 204 when the ID exists.
+ * @param {import('express').Request} req - Request with the device ID in the route parameters and at least one field to update in the body.
+ * @param {import('express').Response} res - Express response.
+ */
 const updateDevice = (req, res) => {
     const id = parseDeviceId(req.params.id);
 
@@ -100,6 +120,11 @@ const updateDevice = (req, res) => {
     });
 };
 
+/**
+ * Deletes the device and responds with 204, or 404 if the ID does not exist.
+ * @param {import('express').Request} req - Request with the device ID in the route parameters.
+ * @param {import('express').Response} res - Express response.
+ */
 const deleteDevice = (req, res) => {
     const id = parseDeviceId(req.params.id);
 
@@ -123,10 +148,24 @@ const deleteDevice = (req, res) => {
     });
 };
 
+/**
+ * Device validation helpers
+ */ 
+
+/**
+ * Trims whitespace from a device name before validation.
+ * @param {*} name - Name supplied in the request body.
+ * @returns {string} The trimmed name, or an empty string if the input is not a string.
+ */
 const normalizeDeviceName = (name) => {
     return typeof name === 'string' ? name.trim() : '';
 }
 
+/**
+ * Validates each supplied field against the device field rules.
+ * @param {Object<string, *>} fields - Device field names and their proposed values.
+ * @returns {?string} The first validation error message, or null if all fields are valid.
+ */
 const validateDeviceFields = (fields) => {
     for (const [field, value] of Object.entries(fields)) {
         const rule = deviceFieldRules.get(field);
@@ -140,6 +179,11 @@ const validateDeviceFields = (fields) => {
     return null;
 };
 
+/**
+ * Parses a positive, safe integer from a decimal route parameter.
+ * @param {string} value - Device ID supplied in the route.
+ * @returns {?number} The parsed ID, or null if the parameter is invalid.
+ */
 const parseDeviceId = (value) => {
     const id = Number(value);
     if (!/^\d+$/.test(value) || !Number.isSafeInteger(id) || id < 1) {
@@ -148,6 +192,9 @@ const parseDeviceId = (value) => {
     return id;
 };
 
+/**
+ * Maps accepted device fields to their validators and error messages.
+ */
 const deviceFieldRules = new Map([
     ['name', {
         isValid: (value) => typeof value === 'string' && value.length >= 1 && value.length <= 32,
