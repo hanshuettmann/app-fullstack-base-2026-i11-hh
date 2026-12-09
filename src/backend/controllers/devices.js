@@ -54,9 +54,17 @@ const getDeviceById = (req, res) => {
  * @param {import('express').Response} res - Express response.
  */
 const createDevice = (req, res) => {
-    const { name, description, type, state = 0 } = req.body || {};
+    const body = req.body || {};
+    const { name, description, type, state = 0 } = body;
+    
     const deviceName = normalizeDeviceName(name);
-    const validationError = validateDeviceFields({ name: deviceName, description, type, state });
+    const validationError = validateDeviceFields({
+        ...body,
+        name: deviceName,
+        description,
+        type,
+        state
+    });
 
     if (validationError) {
         return res.status(400).json({ mensaje: validationError });
@@ -150,7 +158,7 @@ const deleteDevice = (req, res) => {
 
 /**
  * Device validation helpers
- */ 
+ */
 
 /**
  * Trims whitespace from a device name before validation.
@@ -170,7 +178,7 @@ const validateDeviceFields = (fields) => {
     for (const [field, value] of Object.entries(fields)) {
         const rule = deviceFieldRules.get(field);
         if (!rule) {
-            return 'Solo se pueden actualizar name, description, type o state';
+            return 'Solo se admiten los campos name, description, type y state';
         }
         if (!rule.isValid(value)) {
             return rule.message;
