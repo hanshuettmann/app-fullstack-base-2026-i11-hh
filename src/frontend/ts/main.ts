@@ -1,8 +1,11 @@
-class Main implements EventListenerObject{
+
+class Main implements EventListenerObject,ResponseListener{
     public persona: Persona;
+    public fw: FrameWork;
     constructor() {
 
         this.persona = new Persona("Matias", "Ramos", 321321);
+        this.fw = new FrameWork();
     }
 
 
@@ -52,33 +55,15 @@ class Main implements EventListenerObject{
 */
      
     }
-    private cambiarEstado(disp:Device): void{
-        
-         let consulta: XMLHttpRequest = new XMLHttpRequest();
-        
-        consulta.onreadystatechange = () => {
-            
-        };
-        consulta.open("POST", "http://localhost:8000/cambiarEstado", true);
-        consulta.setRequestHeader("Content-Type", "application/json");
-        
-        consulta.send(JSON.stringify(disp));
 
-    }
-
-
-    private buscarDevices(): void {
-        let consulta: XMLHttpRequest = new XMLHttpRequest();
+    handlerResponse(status: number, resutl: string): void {
         
-        consulta.onreadystatechange = () => {
-           
-            if (consulta.readyState == 4) {
-                if (consulta.status == 200) {
+        if (status == 200) {
                     
                     let ul: HTMLElement = document.getElementById("dFormulario"); 
                     //console.log(consulta.responseText);
 
-                    let devices:Array<Device> = JSON.parse(consulta.responseText);
+                    let devices:Array<Device> = JSON.parse(resutl);
                     
                     for (let s of devices) {
                         let item: string = '';
@@ -133,21 +118,45 @@ class Main implements EventListenerObject{
                             cbSwitch.addEventListener("click", this);
                     }
                 } else {
-                    console.log("Algo salio mal " + consulta.status);
+                    console.log("Algo salio mal " + status);
                 }                
                 
             }
-        };
-        consulta.open("GET", "http://localhost:8000/devices", true);
-
-        consulta.send();
     
+    
+    private cambiarEstado(disp:Device): void{
+        //this.fw.ejecutarRequest("POST", "http://localhost:8000/cambiarEstado",this,disp)
+         let consulta: XMLHttpRequest = new XMLHttpRequest();
+        
+        consulta.onreadystatechange = () => {
+            if (consulta.readyState == 4) {
+                if (consulta.status == 200) {
+                    M.toast({ html: 'Actualizo correctamente' , classes: 'rounded correcto'})
+                } else {
+                    M.toast({ html: '<span class="titulo">Error al cambiar el estado<span>', classes: 'titulo' })
+                }
+            }
+        };
+        consulta.open("POST", "http://localhost:8000/cambiarEstado", true);
+        consulta.setRequestHeader("Content-Type", "application/json");
+        
+        consulta.send(JSON.stringify(disp));
+
+    }
+
+
+    private buscarDevices(): void {
+     
+        thisfw.ejecutarRequest("GET", "http://localhost:8000/devices", this); 
+       
+               
+
         console.log("Termine de hacer la consulta");
     }
 }
 
 
-
+declare var M;
 window.addEventListener("load", () => {
     let miClase: Main = new Main();
     let boton: HTMLInputElement = document.getElementById("btn");
@@ -161,6 +170,11 @@ window.addEventListener("load", () => {
     
 
     let personaStr = JSON.stringify(personasJson);
+
+
+    let modal: HTMLElement = document.getElementById("modal1");
+    M.Modal.init(modal, null);
+
 
 
   
