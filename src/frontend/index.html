@@ -1,18 +1,16 @@
 <!DOCTYPE html>
-<html>
+<html lang="es">
 
 <head>
     <meta charset="utf-8">
+    <title>Dispositivos | Smart Home</title>
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
     <link type="text/css" rel="stylesheet" href="./static/css/materialize.min.css" media="screen,projection" />
     <link type="text/css" rel="stylesheet" href="./static/css/styles.css" media="screen,projection" />
     <script type="text/javascript" src="./static/js/materialize.min.js"></script>
-    <script type="text/javascript" src="js/persona.js"></script>
-    <script type="text/javascript" src="js/usuario.js"></script>
     <script type="text/javascript" src="js/device.js"></script>
     <script type="text/javascript" src="js/frameWork.js"></script>
     <script type="text/javascript" src="js/main.js"></script>
-
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 </head>
 
@@ -28,33 +26,68 @@
             </div>
         </nav>
 
-        <!-- Page Body -->
-        <div class="container">
+        <!-- Devices List -->
+        <section class="container section" aria-labelledby="tituloDispositivos">
+            <h1 id="tituloDispositivos" class="flow-text">Dispositivos</h1>
+            <p class="blue-grey-text text-darken-2">Vista previa de dispositivos disponibles.</p>
+
+            <ul id="dFormulario" class="collection" aria-labelledby="tituloDispositivos">
+                <li class="collection-item avatar row">
+                    <i class="material-icons circle blue darken-4" aria-hidden="true">lightbulb_outline</i>
+                    <div class="col s12 l6">
+                        <strong id="nombreLampara" class="title">Lámpara del living</strong>
+                        <p>Iluminación principal</p>
+                        <p class="blue-grey-text text-darken-2">Switch</p>
+                    </div>
+                    <div class="col s12 l6">
+                        <div class="switch section no-pad-bot">
+                            <label class="blue-grey-text text-darken-3">
+                                Off
+                                <input type="checkbox" role="switch" aria-labelledby="nombreLampara" checked>
+                                <span class="lever" aria-hidden="true"></span>
+                                On
+                            </label>
+                        </div>
+                    </div>
+                </li>
+                <li class="collection-item avatar row">
+                    <i class="material-icons circle blue darken-4" aria-hidden="true">ac_unit</i>
+                    <div class="col s12 l6">
+                        <strong id="nombreCooler" class="title">Cooler del dormitorio</strong>
+                        <p>Junto a la ventana</p>
+                        <p class="blue-grey-text text-darken-2">Cooler</p>
+                    </div>
+                    <div class="col s12 l6">
+                        <div class="section no-pad-bot" role="radiogroup"
+                            aria-labelledby="velocidadCooler nombreCooler">
+                            <p id="velocidadCooler">Velocidad</p>
+                            <label class="blue-grey-text text-darken-3">
+                                <input name="velocidadCooler" type="radio" value="1">
+                                <span>1</span>
+                            </label>
+                            <label class="blue-grey-text text-darken-3">
+                                <input name="velocidadCooler" type="radio" value="2">
+                                <span>2</span>
+                            </label>
+                            <label class="blue-grey-text text-darken-3">
+                                <input name="velocidadCooler" type="radio" value="3" checked>
+                                <span>3</span>
+                            </label>
+                            <label class="blue-grey-text text-darken-3">
+                                <input name="velocidadCooler" type="radio" value="4">
+                                <span>4</span>
+                            </label>
+                            <label class="blue-grey-text text-darken-3">
+                                <input name="velocidadCooler" type="radio" value="5">
+                                <span>5</span>
+                            </label>
+                        </div>
+                    </div>
+                </li>
+            </ul>
+
             <a class="waves-effect waves-light btn modal-trigger" href="#modal1">Agregar dispositivo</a>
-            <div class="row">
-
-
-                <div class="col s6">
-                    <h2>Dispositivos ya cargados</h2>
-                    <ul id="dFormulario" class="collection">
-
-                    </ul>
-                </div>
-                <br />
-                <h3>Smart Home Web Client!</h3>
-                <br />
-                <div class="row">
-                    <div class="input-field col s12 m12 l12 xl12">
-                        <textarea id="textarea_1" class="materialize-textarea" style="height: 150px;"
-                            readonly></textarea>
-                    </div>
-                    <div class="col s4 m4 l2 xl2">
-                        <button class="btn waves-effect waves-light button-view" name="hello_button"
-                            id="btn">Consultar</button>
-                    </div>
-                </div>
-            </div>
-        </div>
+        </section>
     </main>
 
     <!-- Page Footer -->
@@ -105,8 +138,10 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="modal-close waves-effect btn-flat blue-text text-darken-4">Cancelar</button>
-                <button id="btnGuardar" type="submit" class="btn blue darken-4 waves-effect waves-light" disabled>Agregar</button>
+                <button type="button"
+                    class="modal-close waves-effect btn-flat blue-text text-darken-4">Cancelar</button>
+                <button id="btnGuardar" type="submit" class="btn blue darken-4 waves-effect waves-light"
+                    disabled>Agregar</button>
             </div>
         </form>
     </div>
