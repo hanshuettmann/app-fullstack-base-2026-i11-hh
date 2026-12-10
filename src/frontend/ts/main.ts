@@ -1,10 +1,7 @@
 
 class Main implements EventListenerObject, ResponseListener {
-    public persona: Persona;
     public fw: FrameWork;
     constructor() {
-
-        this.persona = new Persona("Matias", "Ramos", 321321);
         this.fw = new FrameWork();
     }
 
@@ -159,17 +156,12 @@ class Main implements EventListenerObject, ResponseListener {
 declare var M;
 window.addEventListener("load", () => {
     let miClase: Main = new Main();
-    let boton: HTMLInputElement = document.getElementById("btn");
-    boton.addEventListener("click", miClase);
+    // let boton: HTMLInputElement = document.getElementById("btn");
+    // boton.addEventListener("click", miClase);
 
     let btnGuardar: HTMLInputElement = document.getElementById("btnGuardar");
 
     btnGuardar.addEventListener("click", miClase);
-
-    let personasJson = [{ "nombre": 'matias', 'edad': 38 }, { 'edad': 23, 'nombre': 'Ramos' }];
-
-
-    let personaStr = JSON.stringify(personasJson);
 
 
     let modal: HTMLElement = document.getElementById("modal1");
