@@ -33,3 +33,7 @@ main {
     background-color: #0d47a1;
     border-color: #0d47a1;
 }
+
+#modalEliminarDispositivo {
+    max-width: 28rem;
+}

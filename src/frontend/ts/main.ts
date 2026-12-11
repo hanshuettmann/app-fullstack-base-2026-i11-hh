@@ -164,8 +164,7 @@ window.addEventListener("load", () => {
     btnGuardar.addEventListener("click", miClase);
 
 
-    let modal: HTMLElement = document.getElementById("modal1");
-    M.Modal.init(modal, null);
+    M.Modal.init(document.querySelectorAll(".modal"));
    
 
 });

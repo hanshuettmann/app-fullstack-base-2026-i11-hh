@@ -34,12 +34,12 @@
             <ul id="dFormulario" class="collection" aria-labelledby="tituloDispositivos">
                 <li class="collection-item avatar row">
                     <i class="material-icons circle blue darken-4" aria-hidden="true">lightbulb_outline</i>
-                    <div class="col s12 l6">
+                    <div class="col s12 l5">
                         <strong id="nombreLampara" class="title">Lámpara del living</strong>
                         <p>Iluminación principal</p>
                         <p class="blue-grey-text text-darken-2">Switch</p>
                     </div>
-                    <div class="col s12 l6">
+                    <div class="col s12 l4">
                         <div class="switch section no-pad-bot">
                             <label class="blue-grey-text text-darken-3">
                                 Off
@@ -49,15 +49,21 @@
                             </label>
                         </div>
                     </div>
+                    <div class="col s12 l3 right-align">
+                        <div class="section no-pad-bot hide-on-large-only" aria-hidden="true"></div>
+                        <button type="button" class="btn-small waves-effect waves-light red darken-4 modal-trigger"
+                            data-target="modalEliminarDispositivo" aria-haspopup="dialog"
+                            aria-label="Eliminar lámpara del living">Eliminar</button>
+                    </div>
                 </li>
                 <li class="collection-item avatar row">
                     <i class="material-icons circle blue darken-4" aria-hidden="true">ac_unit</i>
-                    <div class="col s12 l6">
+                    <div class="col s12 l5">
                         <strong id="nombreCooler" class="title">Cooler del dormitorio</strong>
                         <p>Junto a la ventana</p>
                         <p class="blue-grey-text text-darken-2">Cooler</p>
                     </div>
-                    <div class="col s12 l6">
+                    <div class="col s12 l4">
                         <div class="section no-pad-bot" role="radiogroup"
                             aria-labelledby="velocidadCooler nombreCooler">
                             <p id="velocidadCooler">Velocidad</p>
@@ -82,6 +88,12 @@
                                 <span>5</span>
                             </label>
                         </div>
+                    </div>
+                    <div class="col s12 l3 right-align">
+                        <div class="section no-pad-bot hide-on-large-only" aria-hidden="true"></div>
+                        <button type="button" class="btn-small waves-effect waves-light red darken-4 modal-trigger"
+                            data-target="modalEliminarDispositivo" aria-haspopup="dialog"
+                            aria-label="Eliminar cooler del dormitorio">Eliminar</button>
                     </div>
                 </li>
             </ul>
@@ -146,6 +158,17 @@
                     disabled>Agregar</button>
             </div>
         </form>
+    </div>
+
+    <div id="modalEliminarDispositivo" class="modal" role="dialog" aria-modal="true"
+        aria-labelledby="tituloEliminarDispositivo">
+        <div class="modal-content">
+            <h2 id="tituloEliminarDispositivo" class="flow-text">¿Eliminar este dispositivo?</h2>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="modal-close waves-effect btn-flat blue-text text-darken-4">Cancelar</button>
+            <button type="button" class="modal-close waves-effect waves-light btn red darken-4">Eliminar</button>
+        </div>
     </div>
 </body>
 
