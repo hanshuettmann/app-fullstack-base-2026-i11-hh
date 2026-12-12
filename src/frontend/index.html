@@ -9,7 +9,7 @@
     <link type="text/css" rel="stylesheet" href="./static/css/styles.css" media="screen,projection" />
     <script type="text/javascript" src="./static/js/materialize.min.js"></script>
     <script type="text/javascript" src="js/device.js"></script>
-    <script type="text/javascript" src="js/frameWork.js"></script>
+    <script type="text/javascript" src="js/httpclient.js"></script>
     <script type="text/javascript" src="js/main.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 </head>
@@ -29,17 +29,17 @@
         <!-- Devices List -->
         <section class="container section" aria-labelledby="tituloDispositivos">
             <h1 id="tituloDispositivos" class="flow-text">Dispositivos</h1>
-            <p class="blue-grey-text text-darken-2">Vista previa de dispositivos disponibles.</p>
+            <p id="avisoVistaPrevia" class="blue-grey-text text-darken-2">Vista previa de dispositivos disponibles.</p>
 
             <ul id="dFormulario" class="collection" aria-labelledby="tituloDispositivos">
-                <li class="collection-item avatar row">
+                <li class="collection-item avatar row" data-tipo="0">
                     <i class="material-icons circle blue darken-4" aria-hidden="true">lightbulb_outline</i>
                     <div class="col s12 l5">
                         <strong id="nombreLampara" class="title">Lámpara del living</strong>
-                        <p>Iluminación principal</p>
+                        <p data-descripcion>Iluminación principal</p>
                         <p class="blue-grey-text text-darken-2">Switch</p>
                     </div>
-                    <div class="col s12 l4">
+                    <div class="col s12 l3">
                         <div class="switch section no-pad-bot">
                             <label class="blue-grey-text text-darken-3">
                                 Off
@@ -49,21 +49,24 @@
                             </label>
                         </div>
                     </div>
-                    <div class="col s12 l3 right-align">
+                    <div class="col s12 l4 right-align">
                         <div class="section no-pad-bot hide-on-large-only" aria-hidden="true"></div>
+                        <button type="button" class="btn-small waves-effect waves-light blue darken-4 modal-trigger"
+                            data-target="modalEditarDispositivo" aria-haspopup="dialog"
+                            aria-label="Editar lámpara del living">Editar</button>
                         <button type="button" class="btn-small waves-effect waves-light red darken-4 modal-trigger"
                             data-target="modalEliminarDispositivo" aria-haspopup="dialog"
                             aria-label="Eliminar lámpara del living">Eliminar</button>
                     </div>
                 </li>
-                <li class="collection-item avatar row">
+                <li class="collection-item avatar row" data-tipo="1">
                     <i class="material-icons circle blue darken-4" aria-hidden="true">ac_unit</i>
                     <div class="col s12 l5">
                         <strong id="nombreCooler" class="title">Cooler del dormitorio</strong>
-                        <p>Junto a la ventana</p>
+                        <p data-descripcion>Junto a la ventana</p>
                         <p class="blue-grey-text text-darken-2">Cooler</p>
                     </div>
-                    <div class="col s12 l4">
+                    <div class="col s12 l3">
                         <div class="section no-pad-bot" role="radiogroup"
                             aria-labelledby="velocidadCooler nombreCooler">
                             <p id="velocidadCooler">Velocidad</p>
@@ -89,8 +92,11 @@
                             </label>
                         </div>
                     </div>
-                    <div class="col s12 l3 right-align">
+                    <div class="col s12 l4 right-align">
                         <div class="section no-pad-bot hide-on-large-only" aria-hidden="true"></div>
+                        <button type="button" class="btn-small waves-effect waves-light blue darken-4 modal-trigger"
+                            data-target="modalEditarDispositivo" aria-haspopup="dialog"
+                            aria-label="Editar cooler del dormitorio">Editar</button>
                         <button type="button" class="btn-small waves-effect waves-light red darken-4 modal-trigger"
                             data-target="modalEliminarDispositivo" aria-haspopup="dialog"
                             aria-label="Eliminar cooler del dormitorio">Eliminar</button>
@@ -99,6 +105,7 @@
             </ul>
 
             <div class="right-align">
+                <button id="btnConsultar" type="button" class="waves-effect waves-light btn blue darken-4">Consultar</button>
                 <a class="waves-effect waves-light btn blue darken-4 modal-trigger" href="#modal1">Agregar dispositivo</a>
             </div>
         </section>
@@ -159,6 +166,41 @@
             </div>
         </form>
     </div>
+    
+    <!-- Edit device Modal -->
+    <div id="modalEditarDispositivo" class="modal" role="dialog" aria-modal="true"
+        aria-labelledby="tituloEditarDispositivo">
+        <form id="formEditarDispositivo">
+            <h2 id="tituloEditarDispositivo" class="modal-content flow-text blue darken-4 white-text"
+                style="margin: 0;">Editar dispositivo</h2>
+            <div class="modal-content">
+                <div class="row">
+                    <div class="input-field col s12 m6">
+                        <input id="iEditarNombre" name="name" type="text" class="validate" maxlength="32"
+                            pattern=".*\S.*" required>
+                        <label for="iEditarNombre">Nombre</label>
+                    </div>
+                    <div class="input-field col s12 m6">
+                        <select id="iEditarTipo" name="type" disabled>
+                            <option value="0">Switch</option>
+                            <option value="1">Cooler</option>
+                        </select>
+                        <label for="iEditarTipo">Tipo</label>
+                    </div>
+                    <div class="input-field col s12">
+                        <textarea id="iEditarDescripcion" name="description" class="materialize-textarea"
+                            maxlength="64"></textarea>
+                        <label for="iEditarDescripcion">Descripción (opcional)</label>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button"
+                    class="modal-close waves-effect btn-flat blue-text text-darken-4">Cancelar</button>
+                <button type="submit" class="btn blue darken-4 waves-effect waves-light" disabled>Guardar cambios</button>
+            </div>
+        </form>
+    </div>
 
     <div id="modalEliminarDispositivo" class="modal" role="dialog" aria-modal="true"
         aria-labelledby="tituloEliminarDispositivo">
@@ -170,6 +212,23 @@
             <button type="button" class="modal-close waves-effect waves-light btn red darken-4">Eliminar</button>
         </div>
     </div>
+    <script>
+        const nombreEditar = document.getElementById("iEditarNombre");
+        const tipoEditar = document.getElementById("iEditarTipo");
+        const descripcionEditar = document.getElementById("iEditarDescripcion");
+
+        document.querySelectorAll('[data-target="modalEditarDispositivo"]').forEach((boton) => {
+            boton.addEventListener("click", () => {
+                const fila = boton.closest("li");
+                nombreEditar.value = fila.querySelector(".title").textContent;
+                tipoEditar.value = fila.dataset.tipo;
+                descripcionEditar.value = fila.querySelector("[data-descripcion]").textContent;
+
+                M.FormSelect.init(tipoEditar);
+                M.updateTextFields();
+            });
+        });
+    </script>
 </body>
 
 </html>
