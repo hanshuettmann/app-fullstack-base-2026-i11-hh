@@ -9,13 +9,23 @@ class Main {
     private readonly addDeviceError = document.getElementById("errorAgregarDispositivo");
     private readonly addDeviceButton = document.getElementById("btnGuardar") as HTMLButtonElement;
 
+    private readonly editDeviceModal = document.getElementById("modalEditarDispositivo");
+    private readonly editDeviceForm = document.getElementById("formEditarDispositivo") as HTMLFormElement;
+    private readonly editDeviceName = document.getElementById("iEditarNombre") as HTMLInputElement;
+    private readonly editDeviceDescription = document.getElementById("iEditarDescripcion") as HTMLTextAreaElement;
+    private readonly editDeviceError = document.getElementById("errorEditarDispositivo");
+    private readonly editDeviceButton = document.getElementById("btnGuardarCambios") as HTMLButtonElement;
+    private readonly cancelEditButton = document.getElementById("btnCancelarEditar") as HTMLButtonElement;
+
     private readonly deleteDeviceModal = document.getElementById("modalEliminarDispositivo");
     private readonly deleteDeviceTitle = document.getElementById("tituloEliminarDispositivo");
     private readonly deleteDeviceError = document.getElementById("errorEliminarDispositivo");
     private readonly deleteDeviceButton = document.getElementById("btnConfirmarEliminar") as HTMLButtonElement;
     private readonly cancelDeleteButton = document.getElementById("btnCancelarEliminar") as HTMLButtonElement;
 
+    private deviceToEditId: number | null = null;
     private deviceToDelete: Device | null = null;
+    
     private addDeviceFormVersion = 0;
     private deviceListVersion = 0;
     private pendingUpdates = 0;
@@ -36,6 +46,12 @@ class Main {
         //Init cancel button to clean form on cancel
         document.getElementById("btnCancelarAgregar").addEventListener("click", () => this.resetAddDeviceForm());
         this.addDeviceButton.disabled = false;
+
+        //Init Edit devices form
+        this.editDeviceForm.addEventListener("submit", (event) => {
+            event.preventDefault();
+            this.updateDeviceDetails();
+        });
 
         //Init delete button and its handler
         this.deleteDeviceButton.addEventListener("click", () => this.deleteDevice());
@@ -246,7 +262,6 @@ class Main {
             //Prepare Edit button to populate the form to update it
             const editButton = row.querySelector('[data-target="modalEditarDispositivo"]');
             editButton.setAttribute("aria-label", `Editar ${device.name}`);
-
             editButton.addEventListener("click", () => this.populateEditForm(device));
 
             const deleteButton = row.querySelector('[data-target="modalEliminarDispositivo"]');
@@ -267,15 +282,69 @@ class Main {
     }
 
     private populateEditForm(device: Device): void {
-        const name = document.getElementById("iEditarNombre") as HTMLInputElement;
         const type = document.getElementById("iEditarTipo") as HTMLSelectElement;
-        const description = document.getElementById("iEditarDescripcion") as HTMLTextAreaElement;
 
-        name.value = device.name;
+        this.deviceToEditId = device.id;
+        this.editDeviceName.value = device.name;
+        this.editDeviceDescription.value = device.description;
+        this.editDeviceError.textContent = "";
+        this.editDeviceButton.disabled = false;
         type.value = String(device.type);
-        description.value = device.description;
         M.FormSelect.init(type);
         M.updateTextFields();
+    }
+
+    private async updateDeviceDetails(): Promise<void> {
+        //get corresponding device id
+        const id = this.deviceToEditId;
+        if (id === null || this.editDeviceButton.disabled) {
+            return;
+        }
+
+        //get updates from inputs
+        const changes = {
+            name: this.editDeviceName.value.trim(),
+            description: this.editDeviceDescription.value
+        };
+
+        const modal = M.Modal.getInstance(this.editDeviceModal);
+        this.editDeviceError.textContent = "";
+        this.editDeviceButton.disabled = true;
+        this.cancelEditButton.disabled = true;
+        this.editDeviceName.readOnly = true;
+        this.editDeviceDescription.readOnly = true;
+        modal.options.dismissible = false;
+
+        const errorMessage = "No se pudo actualizar el dispositivo";
+        try {
+            const response = await this.httpClient.sendRequest("PATCH", "/devices/" + id, changes);
+            if (!response.ok) {
+                const error = await response.json().catch(() => null);
+                this.editDeviceError.textContent = (error && error.mensaje) || errorMessage;
+                if (response.status === 404) {
+                    this.findDevices();
+                }
+                return;
+            }
+        } catch (error) {
+            console.error(errorMessage, error);
+            this.editDeviceError.textContent = errorMessage;
+            return;
+        } finally {
+            modal.options.dismissible = true;
+            this.editDeviceName.readOnly = false;
+            this.editDeviceDescription.readOnly = false;
+            this.cancelEditButton.disabled = false;
+            this.editDeviceButton.disabled = false;
+        }
+
+        this.deviceToEditId = null;
+        modal.close();
+
+        M.toast({ html: "Dispositivo actualizado", classes: "rounded correcto green darken-4 white-text" });
+        
+        //Refresh list
+        this.findDevices();
     }
 
     private async updateDeviceState(
