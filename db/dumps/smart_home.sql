@@ -48,9 +48,8 @@ INSERT INTO `Devices` (`id`, `name`, `description`, `state`, `type`) VALUES
 (1, 'Lampara 1', 'Luz living', 1, 0),
 (2, 'Lampara 2', 'Luz cocina', 0, 0),
 (3, 'Velador', 'Velador living', 1, 0),
-(4, 'Persiana 1', 'Persiana living', 1, 1),
-(5, 'Persiana 2', 'Persiana de la cocina', 1, 1),
-(6, 'Persiana 3', 'Persiana balcon', 0, 1);
+(4, 'Ventilador 1', 'Techo living', 1, 1),
+(5, 'Ventilador 2', 'Habitación', 1, 1),
 
 --
 -- Indexes for dumped tables
