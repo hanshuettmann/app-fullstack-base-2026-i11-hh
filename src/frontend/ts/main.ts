@@ -9,7 +9,15 @@ class Main {
     private readonly addDeviceError = document.getElementById("errorAgregarDispositivo");
     private readonly addDeviceButton = document.getElementById("btnGuardar") as HTMLButtonElement;
 
+    private readonly deleteDeviceModal = document.getElementById("modalEliminarDispositivo");
+    private readonly deleteDeviceTitle = document.getElementById("tituloEliminarDispositivo");
+    private readonly deleteDeviceError = document.getElementById("errorEliminarDispositivo");
+    private readonly deleteDeviceButton = document.getElementById("btnConfirmarEliminar") as HTMLButtonElement;
+    private readonly cancelDeleteButton = document.getElementById("btnCancelarEliminar") as HTMLButtonElement;
+
+    private deviceToDelete: Device | null = null;
     private addDeviceFormVersion = 0;
+    private deviceListVersion = 0;
     private pendingUpdates = 0;
 
     public initialize(): void {
@@ -29,6 +37,9 @@ class Main {
         document.getElementById("btnCancelarAgregar").addEventListener("click", () => this.resetAddDeviceForm());
         this.addDeviceButton.disabled = false;
 
+        //Init delete button and its handler
+        this.deleteDeviceButton.addEventListener("click", () => this.deleteDevice());
+
         //Load device list on init
         this.findDevices();
     }
@@ -41,7 +52,7 @@ class Main {
 
         const formVersion = this.addDeviceFormVersion;
         const formData = new FormData(this.addDeviceForm);
-        
+
         //Build new device
         const device = {
             name: String(formData.get("name")).trim(),
@@ -90,7 +101,60 @@ class Main {
         M.updateTextFields();
     }
 
+    private async deleteDevice(): Promise<void> {
+        //Get device to delete
+        const device = this.deviceToDelete;
+        if (!device || this.deleteDeviceButton.disabled) {
+            return;
+        }
+
+        //Pause inputs
+        const modal = M.Modal.getInstance(this.deleteDeviceModal);
+        this.deleteDeviceButton.disabled = true;
+        this.cancelDeleteButton.disabled = true;
+        modal.options.dismissible = false;
+        this.deleteDeviceError.textContent = "";
+
+        try {
+            const response = await this.httpClient.sendRequest("DELETE", "/devices/" + device.id);
+            if (!response.ok) {
+                const error = await response.json().catch(() => null);
+                this.deleteDeviceError.textContent =
+                    (error && error.mensaje) || "No se pudo eliminar el dispositivo";
+                if (response.status === 404) {
+                    this.findDevices();
+                }
+                return;
+            }
+        } catch (error) {
+            console.error("No se pudo eliminar el dispositivo", error);
+            this.deleteDeviceError.textContent = "No se pudo eliminar el dispositivo";
+            return;
+        } finally {
+            modal.options.dismissible = true;
+            this.deleteDeviceButton.disabled = false;
+            this.cancelDeleteButton.disabled = false;
+        }
+
+        this.deviceToDelete = null;
+        modal.close();
+
+        //Remove corresponding li
+        const name = document.getElementById(`nombre-dispositivo-${device.id}`);
+        if (name) {
+            name.closest("li").remove();
+        }
+
+        this.deviceList.hidden = this.deviceList.childElementCount === 0;
+
+        M.toast({ html: "Dispositivo eliminado", classes: "rounded correcto green darken-4 white-text" });
+
+        //Refresh list
+        this.findDevices();
+    }
+
     private async findDevices(): Promise<void> {
+        const listVersion = ++this.deviceListVersion;
         this.refreshButton.disabled = true;
         this.statusMessage.textContent = "Cargando dispositivos...";
 
@@ -100,23 +164,33 @@ class Main {
 
         try {
             const response = await this.httpClient.sendRequest("GET", "/devices");
+            if (listVersion !== this.deviceListVersion) {
+                return;
+            }
             if (!response.ok) {
                 this.statusMessage.textContent = `No se pudo cargar la lista de dispositivos (HTTP ${response.status})`;
                 return;
             }
 
             const devices: Device[] = await response.json();
+            if (listVersion !== this.deviceListVersion) {
+                return;
+            }
             this.renderDevices(devices);
 
             this.statusMessage.textContent = devices.length === 0 ? "No hay dispositivos" : "";
 
         } catch (error) {
             console.error("No se pudo cargar la lista de dispositivos", error);
-            this.statusMessage.textContent = "No se pudo cargar la lista de dispositivos";
+            
+            if (listVersion === this.deviceListVersion) {
+                this.statusMessage.textContent = "No se pudo cargar la lista de dispositivos";
+            }
         } finally {
-            //Start inputs again
-            controls.forEach((control) => { control.disabled = false; });
-            this.refreshButton.disabled = false;
+            if (listVersion === this.deviceListVersion) {
+                controls.forEach((control) => { control.disabled = false; });
+                this.refreshButton.disabled = this.pendingUpdates > 0;
+            }
         }
     }
 
@@ -132,7 +206,7 @@ class Main {
             const row = deviceTemplate.content.cloneNode(true) as DocumentFragment;
             const isSwitch = device.type === 0;
 
-            //Populate corresponding device name and id
+            //Populate corresponding device name and id to identify each
             const name = row.querySelector(".title");
             name.id = `nombre-dispositivo-${device.id}`;
             name.textContent = device.name;
@@ -174,8 +248,15 @@ class Main {
             editButton.setAttribute("aria-label", `Editar ${device.name}`);
 
             editButton.addEventListener("click", () => this.populateEditForm(device));
-            row.querySelector('[data-target="modalEliminarDispositivo"]')
-                .setAttribute("aria-label", `Eliminar ${device.name}`);
+
+            const deleteButton = row.querySelector('[data-target="modalEliminarDispositivo"]');
+            deleteButton.setAttribute("aria-label", `Eliminar ${device.name}`);
+            deleteButton.addEventListener("click", () => {
+                //assign corresponding device to delete
+                this.deviceToDelete = device;
+                this.deleteDeviceTitle.textContent = `¿Eliminar «${device.name}»?`;
+                this.deleteDeviceError.textContent = "";
+            });
 
             rows.appendChild(row);
         }
