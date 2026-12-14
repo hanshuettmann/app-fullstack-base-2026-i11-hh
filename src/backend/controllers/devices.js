@@ -1,5 +1,8 @@
 const connection = require('../mysql-connector');
 
+const MAX_MULTILEVEL_STATE = 4;
+const SWITCH_STATE_ERROR = 'El estado de un switch debe ser 0 o 1';
+
 /**
  * Sends the list of devices as JSON, ordered by ID.
  * @param {import('express').Request} _req - Unused Express request.
@@ -50,13 +53,13 @@ const getDeviceById = (req, res) => {
 
 /**
  * Creates a device and responds with 201 and the saved device.
- * @param {import('express').Request} req - Request with name, description, type, and optional numeric state in the body. State accepts 0 or 1 and defaults to 0.
+ * @param {import('express').Request} req - Request with name, description, type, and optional numeric state in the body. State defaults to 0 and its permitted range depends on the device type.
  * @param {import('express').Response} res - Express response.
  */
 const createDevice = (req, res) => {
     const body = req.body || {};
     const { name, description, type, state = 0 } = body;
-    
+
     const deviceName = normalizeDeviceName(name);
     const validationError = validateDeviceFields({
         ...body,
@@ -64,7 +67,7 @@ const createDevice = (req, res) => {
         description,
         type,
         state
-    });
+    }, { allowType: true });
 
     if (validationError) {
         return res.status(400).json({ mensaje: validationError });
@@ -84,8 +87,8 @@ const createDevice = (req, res) => {
 };
 
 /**
- * Updates the supplied device fields and responds with 204 when the ID exists.
- * @param {import('express').Request} req - Request with the device ID in the route parameters and at least one field to update in the body.
+ * Updates the device name, description or state and responds with 204 on success.
+ * @param {import('express').Request} req - Request with the device ID in the route parameters and at least one editable field in the body.
  * @param {import('express').Response} res - Express response.
  */
 const updateDevice = (req, res) => {
@@ -105,26 +108,32 @@ const updateDevice = (req, res) => {
         changes.name = normalizeDeviceName(changes.name);
     }
 
-    const validationError = validateDeviceFields(changes);
+    const validationError = validateDeviceFields(changes, { allowType: false });
     if (validationError) {
         return res.status(400).json({ mensaje: validationError });
     }
 
     const assignments = Object.keys(changes).map((field) => `${field} = ?`).join(', ');
-    const sql = `UPDATE Devices SET ${assignments} WHERE id = ?`;
-    const values = Object.values(changes);
+    const values = [...Object.values(changes), id];
+    const requiresMultilevel = changes.state > 1;
+    const stateCondition = requiresMultilevel ? ' AND type = 1' : '';
 
-    connection.query(sql, [...values, id], (error, result) => {
+    const sql = `UPDATE Devices SET ${assignments} WHERE id = ?${stateCondition}`;
+    connection.query(sql, values, (error, result) => {
         if (error) {
             console.error('Error al actualizar el dispositivo:', error);
             return res.status(500).json({ mensaje: 'No se pudo actualizar el dispositivo' });
         }
 
-        if (result.affectedRows === 0) {
-            return res.status(404).json({ mensaje: 'Dispositivo no encontrado' });
+        if (result.affectedRows > 0) {
+            return res.status(204).end();
+        }
+        
+        if (requiresMultilevel) {
+            return res.status(400).json({ mensaje: 'No se pudo aplicar el estado al dispositivo indicado' });
         }
 
-        res.status(204).end();
+        res.status(404).json({ mensaje: 'Dispositivo no encontrado' });
     });
 };
 
@@ -172,32 +181,26 @@ const normalizeDeviceName = (name) => {
 /**
  * Validates each supplied field against the device field rules.
  * @param {Object<string, *>} fields - Device field names and their proposed values.
+ * @param {{ allowType: boolean }} options - Whether the request may set the device type.
  * @returns {?string} The first validation error message, or null if all fields are valid.
  */
-const validateDeviceFields = (fields) => {
+const validateDeviceFields = (fields, { allowType }) => {
+    if (!allowType && Object.prototype.hasOwnProperty.call(fields, 'type')) {
+        return 'No es posible actualizar el tipo de dispositivo';
+    }
+
     for (const [field, value] of Object.entries(fields)) {
         const rule = deviceFieldRules.get(field);
         if (!rule) {
-            return 'Solo se admiten los campos name, description, type y state';
+            return allowType
+                ? 'Solo se admiten los campos name, description, type y state'
+                : 'Solo se admiten los campos name, description y state';
         }
         if (!rule.isValid(value)) {
             return rule.message;
         }
     }
-    return null;
-};
-
-/**
- * Parses a positive, safe integer from a decimal route parameter.
- * @param {string} value - Device ID supplied in the route.
- * @returns {?number} The parsed ID, or null if the parameter is invalid.
- */
-const parseDeviceId = (value) => {
-    const id = Number(value);
-    if (!/^\d+$/.test(value) || !Number.isSafeInteger(id) || id < 1) {
-        return null;
-    }
-    return id;
+    return fields.type === 0 && fields.state > 1 ? SWITCH_STATE_ERROR : null;
 };
 
 /**
@@ -217,10 +220,24 @@ const deviceFieldRules = new Map([
         message: 'El tipo de dispositivo debe ser 0 o 1'
     }],
     ['state', {
-        isValid: (value) => value === 0 || value === 1,
-        message: 'El estado de dispositivo debe ser 0 o 1'
+        isValid: (value) => Number.isInteger(value) && value >= 0 && value <= MAX_MULTILEVEL_STATE,
+        message: `El estado del dispositivo debe ser un entero entre 0 y ${MAX_MULTILEVEL_STATE}`
     }]
 ]);
+
+/**
+ * Parses a positive, safe integer from a decimal route parameter.
+ * @param {string} value - Device ID supplied in the route.
+ * @returns {?number} The parsed ID, or null if the parameter is invalid.
+ */
+const parseDeviceId = (value) => {
+    const id = Number(value);
+    if (!/^\d+$/.test(value) || !Number.isSafeInteger(id) || id < 1) {
+        return null;
+    }
+    return id;
+};
+
 
 module.exports = {
     getDevices,
