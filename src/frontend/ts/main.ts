@@ -5,6 +5,11 @@ class Main {
     private readonly statusMessage = document.getElementById("estadoDispositivos");
     private readonly refreshButton = document.getElementById("btnConsultar") as HTMLButtonElement;
 
+    private readonly addDeviceForm = document.getElementById("formAgregarDispositivo") as HTMLFormElement;
+    private readonly addDeviceError = document.getElementById("errorAgregarDispositivo");
+    private readonly addDeviceButton = document.getElementById("btnGuardar") as HTMLButtonElement;
+
+    private addDeviceFormVersion = 0;
     private pendingUpdates = 0;
 
     public initialize(): void {
@@ -14,8 +19,75 @@ class Main {
         //Init consultar button to refresh device list
         this.refreshButton.addEventListener("click", () => this.findDevices());
 
+        //Init Add Device form
+        this.addDeviceForm.addEventListener("submit", (event) => {
+            event.preventDefault();
+            this.createDevice();
+        });
+
+        //Init cancel button to clean form on cancel
+        document.getElementById("btnCancelarAgregar").addEventListener("click", () => this.resetAddDeviceForm());
+        this.addDeviceButton.disabled = false;
+
         //Load device list on init
         this.findDevices();
+    }
+
+    private async createDevice(): Promise<void> {
+        //Block call if the button is disabled
+        if (this.addDeviceButton.disabled) {
+            return;
+        }
+
+        const formVersion = this.addDeviceFormVersion;
+        const formData = new FormData(this.addDeviceForm);
+        
+        //Build new device
+        const device = {
+            name: String(formData.get("name")).trim(),
+            description: String(formData.get("description")),
+            type: Number(formData.get("type"))
+        };
+
+        //Pause inputs
+        this.addDeviceButton.disabled = true;
+        this.addDeviceError.textContent = "";
+
+        try {
+            const response = await this.httpClient.sendRequest("POST", "/devices", device);
+
+            if (!response.ok) {
+                const error = await response.json();
+                if (formVersion === this.addDeviceFormVersion) {
+                    this.addDeviceError.textContent = error.mensaje || "No se pudo agregar el dispositivo";
+                }
+                return;
+            }
+
+            //Close modal instance
+            if (formVersion === this.addDeviceFormVersion) {
+                this.resetAddDeviceForm();
+                M.Modal.getInstance(document.getElementById("modal1")).close();
+            }
+
+            //Show success message and update list
+            M.toast({ html: "Dispositivo agregado", classes: "rounded correcto green darken-4 white-text" });
+            this.findDevices();
+        } catch (error) {
+            console.error("No se pudo agregar el dispositivo", error);
+            if (formVersion === this.addDeviceFormVersion) {
+                this.addDeviceError.textContent = "No se pudo agregar el dispositivo";
+            }
+        } finally {
+            this.addDeviceButton.disabled = false;
+        }
+    }
+
+    private resetAddDeviceForm(): void {
+        this.addDeviceFormVersion++;
+        this.addDeviceForm.reset();
+        this.addDeviceError.textContent = "";
+        M.updateTextFields();
     }
 
     private async findDevices(): Promise<void> {
@@ -129,7 +201,7 @@ class Main {
         device: Device, state: number, controls: NodeListOf<HTMLInputElement>
     ): Promise<void> {
         this.pendingUpdates++;
-        
+
         //Pause inputs
         this.refreshButton.disabled = true;
         controls.forEach((control) => { control.disabled = true; });
