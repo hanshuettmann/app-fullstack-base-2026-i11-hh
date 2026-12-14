@@ -1,173 +1,164 @@
+class Main {
+    private readonly httpClient = new HttpClient();
 
-class Main implements EventListenerObject, ResponseListener {
-    public fw: FrameWork;
-    constructor() {
-        this.fw = new FrameWork();
+    private readonly deviceList = document.getElementById("dFormulario");
+    private readonly statusMessage = document.getElementById("estadoDispositivos");
+    private readonly refreshButton = document.getElementById("btnConsultar") as HTMLButtonElement;
+
+    private pendingUpdates = 0;
+
+    public initialize(): void {
+        //Init Modals
+        M.Modal.init(document.querySelectorAll(".modal"));
+
+        //Init consultar button to refresh device list
+        this.refreshButton.addEventListener("click", () => this.findDevices());
+
+        //Load device list on init
+        this.findDevices();
     }
 
+    private async findDevices(): Promise<void> {
+        this.refreshButton.disabled = true;
+        this.statusMessage.textContent = "Cargando dispositivos...";
 
+        //Pause inputs
+        const controls = this.deviceList.querySelectorAll<HTMLInputElement>("input");
+        controls.forEach((control) => { control.disabled = true; });
 
+        try {
+            const response = await this.httpClient.sendRequest("GET", "/devices");
+            if (!response.ok) {
+                this.statusMessage.textContent = `No se pudo cargar la lista de dispositivos (HTTP ${response.status})`;
+                return;
+            }
 
-    handleEvent(object: Event): void {
+            const devices: Device[] = await response.json();
+            this.renderDevices(devices);
 
+            this.statusMessage.textContent = devices.length === 0 ? "No hay dispositivos" : "";
 
-        let elementoClick: HTMLInputElement = <HTMLInputElement>object.target;
+        } catch (error) {
+            console.error("No se pudo cargar la lista de dispositivos", error);
+            this.statusMessage.textContent = "No se pudo cargar la lista de dispositivos";
+        } finally {
+            //Start inputs again
+            controls.forEach((control) => { control.disabled = false; });
+            this.refreshButton.disabled = false;
+        }
+    }
 
-        if (elementoClick.id.startsWith("cb_")) {
-            console.log(elementoClick.type);
-            console.log("Se hizo click sobre un switch");
-            //let disp: Device = new Device();
-            console.log(elementoClick.id.substring(3));
+    private renderDevices(devices: Device[]): void {
+        //Load templates
+        const deviceTemplate = document.getElementById("plantillaDispositivo") as HTMLTemplateElement;
+        const switchTemplate = document.getElementById("plantillaSwitch") as HTMLTemplateElement;
+        const levelsTemplate = document.getElementById("plantillaNiveles") as HTMLTemplateElement;
 
-            console.log("Consulta id", elementoClick.getAttribute("miAttr"));
-            console.log(elementoClick.checked);
+        const rows = document.createDocumentFragment();
 
-            let disp: Device = new Device();
-            disp.id = parseInt(elementoClick.id.substring(3));
-            disp.state = elementoClick.checked;
+        for (const device of devices) {
+            const row = deviceTemplate.content.cloneNode(true) as DocumentFragment;
+            const isSwitch = device.type === 0;
 
-            this.cambiarEstado(disp);
-        } else {
+            //Populate corresponding device name and id
+            const name = row.querySelector(".title");
+            name.id = `nombre-dispositivo-${device.id}`;
+            name.textContent = device.name;
 
-            this.buscarDevices();
+            //Use the labels from templates to build each li element with the corresponding data
+            row.querySelector("[data-descripcion]").textContent = device.description;
+            row.querySelector("[data-tipo]").textContent = isSwitch ? "Switch" : "Multinivel";
+            row.querySelector(".material-icons").textContent = isSwitch ? "power_settings_new" : "settings_power";
+
+            //Control device type to render corresponding li
+            const controlTemplate = isSwitch ? switchTemplate : levelsTemplate;
+            const controlColumn = row.querySelector("[data-control]");
+            controlColumn.appendChild(controlTemplate.content.cloneNode(true));
+            const controls = controlColumn.querySelectorAll<HTMLInputElement>("input");
+
+            if (isSwitch) {
+                controls[0].setAttribute("aria-labelledby", name.id);
+            } else {
+                const group = controlColumn.querySelector('[role="radiogroup"]');
+                group.setAttribute("aria-labelledby", name.id);
+            }
+
+            //Configure inputs to handle device update
+            controls.forEach((control) => {
+                if (control.type === "radio") {
+                    control.name = "estado-dispositivo-" + device.id;
+                }
+                control.checked = Number(control.value) === device.state;
+
+                //Add listener and handler to update device state with the change
+                control.addEventListener("change", () => {
+                    const state = control.checked ? Number(control.value) : 0;
+                    this.updateDeviceState(device, state, controls);
+                });
+            });
+
+            //Prepare Edit button to populate the form to update it
+            const editButton = row.querySelector('[data-target="modalEditarDispositivo"]');
+            editButton.setAttribute("aria-label", `Editar ${device.name}`);
+
+            editButton.addEventListener("click", () => this.populateEditForm(device));
+            row.querySelector('[data-target="modalEliminarDispositivo"]')
+                .setAttribute("aria-label", `Eliminar ${device.name}`);
+
+            rows.appendChild(row);
         }
 
-
-        /*
-              
-          let iNombre: HTMLInputElement = document.getElementById("iNombre"); 
-          this.persona.modificarNombre(iNombre.value);
-  
-          let parrafo: HTMLElement = document.getElementById("parrafo"); 
-          console.log(parrafo.innerHTML)
-          alert("se hizo click " + this.persona.getNombre()); 
-          parrafo.innerHTML = "se hizo click " + this.persona.getNombre();
-          
-          
-           
-          
-          div.hidden = true;
-      
-          
-  */
-
+        this.deviceList.textContent = "";
+        this.deviceList.appendChild(rows);
+        this.deviceList.hidden = devices.length === 0;
     }
 
-    handlerResponse(status: number, resutl: string): void {
+    private populateEditForm(device: Device): void {
+        const name = document.getElementById("iEditarNombre") as HTMLInputElement;
+        const type = document.getElementById("iEditarTipo") as HTMLSelectElement;
+        const description = document.getElementById("iEditarDescripcion") as HTMLTextAreaElement;
 
-        if (status == 200) {
+        name.value = device.name;
+        type.value = String(device.type);
+        description.value = device.description;
+        M.FormSelect.init(type);
+        M.updateTextFields();
+    }
 
-            let ul: HTMLElement = document.getElementById("dFormulario");
-            //console.log(consulta.responseText);
+    private async updateDeviceState(
+        device: Device, state: number, controls: NodeListOf<HTMLInputElement>
+    ): Promise<void> {
+        this.pendingUpdates++;
+        
+        //Pause inputs
+        this.refreshButton.disabled = true;
+        controls.forEach((control) => { control.disabled = true; });
 
-            let devices: Array<Device> = JSON.parse(resutl);
-
-            for (let s of devices) {
-                let item: string = '';
-
-                item += `<li class="collection-item avatar">`
-
-                if (s.type == 1) {
-                    item += `<img src="./static/images/lightbulb.png" alt="" class="circle">`;
-                } else {
-                    item += `<img src="./static/images/window.png" alt="" class="circle">`;
-                }
-                item += `
-                            <span class="titulo">${s.name}</span>
-                                 <p>${s.description}
-                                 </p>
-                        
-                           <a href="#!" class="secondary-content">`;
-
-                if (s.state == true) {
-                    item += `<div class="switch">
-                                        <label>
-                                        Off
-                                        <input id="cb_${s.id}" miAttr="${s.id}" type="checkbox" checked>
-                                        <span class="lever"></span>
-                                        On
-                                        </label>
-                                    </div>`
-                } else {
-                    item += `<div class="switch">
-                                        <label>
-                                        Off
-                                        <input id="cb_${s.id}" miAttr="${s.id}"  type="checkbox">
-                                        <span class="lever"></span>
-                                        On
-                                        </label>
-                                    </div>`
-                }
-
-
-                item += ` </a>
-                        </li>`;
-
-
-                ul.innerHTML += item;
-
-
-
+        try {
+            const response = await this.httpClient.sendRequest("PATCH", "/devices/" + device.id, { state });
+            if (response.ok) {
+                device.state = state;
+                M.toast({ html: "Estado actualizado", classes: "rounded correcto green darken-4 white-text" });
+            } else {
+                M.toast({ html: `Error al cambiar el estado (HTTP ${response.status})`, classes: "rounded red darken-4 white-text" });
             }
-
-            for (let s of devices) {
-                let cbSwitch: HTMLInputElement = document.getElementById("cb_" + s.id);
-                cbSwitch.addEventListener("click", this);
-            }
-        } else {
-            console.log("Algo salio mal " + status);
+        } catch (error) {
+            console.error("No se pudo cambiar el estado del dispositivo", error);
+            M.toast({ html: "No se pudo cambiar el estado del dispositivo", classes: "rounded red darken-4 white-text" });
+        } finally {
+            controls.forEach((control) => {
+                control.checked = Number(control.value) === device.state;
+                control.disabled = false;
+            });
+            this.pendingUpdates--;
+            this.refreshButton.disabled = this.pendingUpdates > 0;
         }
-
-    }
-
-
-    private cambiarEstado(disp: Device): void {
-        //this.fw.ejecutarRequest("POST", "http://localhost:8000/cambiarEstado",this,disp)
-        let consulta: XMLHttpRequest = new XMLHttpRequest();
-
-        consulta.onreadystatechange = () => {
-            if (consulta.readyState == 4) {
-                if (consulta.status == 200) {
-                    M.toast({ html: 'Actualizo correctamente', classes: 'rounded correcto' })
-                } else {
-                    M.toast({ html: '<span class="titulo">Error al cambiar el estado<span>', classes: 'titulo' })
-                }
-            }
-        };
-        consulta.open("POST", "http://localhost:8000/cambiarEstado", true);
-        consulta.setRequestHeader("Content-Type", "application/json");
-
-        consulta.send(JSON.stringify(disp));
-
-    }
-
-
-    private buscarDevices(): void {
-
-        thisfw.ejecutarRequest("GET", "http://localhost:8000/devices", this);
-
-
-
-        console.log("Termine de hacer la consulta");
     }
 }
 
-
 declare var M;
-window.addEventListener("load", () => {
-    let miClase: Main = new Main();
-    // let boton: HTMLInputElement = document.getElementById("btn");
-    // boton.addEventListener("click", miClase);
 
-    let btnGuardar: HTMLInputElement = document.getElementById("btnGuardar");
-
-    btnGuardar.addEventListener("click", miClase);
-
-
-    M.Modal.init(document.querySelectorAll(".modal"));
-   
-
+document.addEventListener("DOMContentLoaded", () => {
+    const main = new Main();
+    main.initialize();
 });
-
-
-

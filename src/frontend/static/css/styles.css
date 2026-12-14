@@ -34,6 +34,12 @@ main {
     border-color: #0d47a1;
 }
 
+#dFormulario .niveles-dispositivo {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 0.5rem;
+}
+
 #modalEliminarDispositivo {
     max-width: 28rem;
 }

@@ -20,93 +20,80 @@
         <nav style="background-color:#124580">
             <div class="nav-wrapper">
                 <a href="#!" class="brand-logo left" style="margin-left: 15px;">Smart Home</a>
-                <ul id="nav-mobile" class="right" style="margin-right: 15px;">
-                    <li><a href="#">Help</a></li>
-                </ul>
             </div>
         </nav>
 
         <!-- Devices List -->
         <section class="container section" aria-labelledby="tituloDispositivos">
             <h1 id="tituloDispositivos" class="flow-text">Dispositivos</h1>
-            <p id="avisoVistaPrevia" class="blue-grey-text text-darken-2">Vista previa de dispositivos disponibles.</p>
+            <div id="estadoDispositivos" class="blue-grey-text text-darken-2" role="status">Cargando dispositivos...
+            </div>
 
-            <ul id="dFormulario" class="collection" aria-labelledby="tituloDispositivos">
-                <li class="collection-item avatar row" data-tipo="0">
-                    <i class="material-icons circle blue darken-4" aria-hidden="true">lightbulb_outline</i>
+            <ul id="dFormulario" class="collection" aria-labelledby="tituloDispositivos" hidden></ul>
+
+            <!-- Devices List Templates -->
+            <template id="plantillaDispositivo">
+                <li class="collection-item avatar row">
+                    <i class="material-icons circle blue darken-4" aria-hidden="true"></i>
                     <div class="col s12 l5">
-                        <strong id="nombreLampara" class="title">Lámpara del living</strong>
-                        <p data-descripcion>Iluminación principal</p>
-                        <p class="blue-grey-text text-darken-2">Switch</p>
+                        <strong class="title"></strong>
+                        <p data-descripcion></p>
+                        <p class="blue-grey-text text-darken-2" data-tipo></p>
                     </div>
-                    <div class="col s12 l3">
-                        <div class="switch section no-pad-bot">
-                            <label class="blue-grey-text text-darken-3">
-                                Off
-                                <input type="checkbox" role="switch" aria-labelledby="nombreLampara" checked>
-                                <span class="lever" aria-hidden="true"></span>
-                                On
-                            </label>
-                        </div>
-                    </div>
+                    <div class="col s12 l3" data-control></div>
                     <div class="col s12 l4 right-align">
                         <div class="section no-pad-bot hide-on-large-only" aria-hidden="true"></div>
                         <button type="button" class="btn-small waves-effect waves-light blue darken-4 modal-trigger"
-                            data-target="modalEditarDispositivo" aria-haspopup="dialog"
-                            aria-label="Editar lámpara del living">Editar</button>
+                            data-target="modalEditarDispositivo" aria-haspopup="dialog">Editar</button>
                         <button type="button" class="btn-small waves-effect waves-light red darken-4 modal-trigger"
-                            data-target="modalEliminarDispositivo" aria-haspopup="dialog"
-                            aria-label="Eliminar lámpara del living">Eliminar</button>
+                            data-target="modalEliminarDispositivo" aria-haspopup="dialog">Eliminar</button>
                     </div>
                 </li>
-                <li class="collection-item avatar row" data-tipo="1">
-                    <i class="material-icons circle blue darken-4" aria-hidden="true">ac_unit</i>
-                    <div class="col s12 l5">
-                        <strong id="nombreCooler" class="title">Cooler del dormitorio</strong>
-                        <p data-descripcion>Junto a la ventana</p>
-                        <p class="blue-grey-text text-darken-2">Cooler</p>
+            </template>
+
+            <template id="plantillaSwitch">
+                <div class="switch section no-pad-bot">
+                    <label class="blue-grey-text text-darken-3">
+                        Off
+                        <input type="checkbox" role="switch" value="1">
+                        <span class="lever" aria-hidden="true"></span>
+                        On
+                    </label>
+                </div>
+            </template>
+
+            <template id="plantillaNiveles">
+                <div class="section no-pad-bot" role="radiogroup">
+                    <div class="niveles-dispositivo">
+                        <label class="blue-grey-text text-darken-3">
+                            <input type="radio" value="0">
+                            <span>0</span>
+                        </label>
+                        <label class="blue-grey-text text-darken-3">
+                            <input type="radio" value="1">
+                            <span>1</span>
+                        </label>
+                        <label class="blue-grey-text text-darken-3">
+                            <input type="radio" value="2">
+                            <span>2</span>
+                        </label>
+                        <label class="blue-grey-text text-darken-3">
+                            <input type="radio" value="3">
+                            <span>3</span>
+                        </label>
+                        <label class="blue-grey-text text-darken-3">
+                            <input type="radio" value="4">
+                            <span>4</span>
+                        </label>
                     </div>
-                    <div class="col s12 l3">
-                        <div class="section no-pad-bot" role="radiogroup"
-                            aria-labelledby="velocidadCooler nombreCooler">
-                            <p id="velocidadCooler">Velocidad</p>
-                            <label class="blue-grey-text text-darken-3">
-                                <input name="velocidadCooler" type="radio" value="1">
-                                <span>1</span>
-                            </label>
-                            <label class="blue-grey-text text-darken-3">
-                                <input name="velocidadCooler" type="radio" value="2">
-                                <span>2</span>
-                            </label>
-                            <label class="blue-grey-text text-darken-3">
-                                <input name="velocidadCooler" type="radio" value="3" checked>
-                                <span>3</span>
-                            </label>
-                            <label class="blue-grey-text text-darken-3">
-                                <input name="velocidadCooler" type="radio" value="4">
-                                <span>4</span>
-                            </label>
-                            <label class="blue-grey-text text-darken-3">
-                                <input name="velocidadCooler" type="radio" value="5">
-                                <span>5</span>
-                            </label>
-                        </div>
-                    </div>
-                    <div class="col s12 l4 right-align">
-                        <div class="section no-pad-bot hide-on-large-only" aria-hidden="true"></div>
-                        <button type="button" class="btn-small waves-effect waves-light blue darken-4 modal-trigger"
-                            data-target="modalEditarDispositivo" aria-haspopup="dialog"
-                            aria-label="Editar cooler del dormitorio">Editar</button>
-                        <button type="button" class="btn-small waves-effect waves-light red darken-4 modal-trigger"
-                            data-target="modalEliminarDispositivo" aria-haspopup="dialog"
-                            aria-label="Eliminar cooler del dormitorio">Eliminar</button>
-                    </div>
-                </li>
-            </ul>
+                </div>
+            </template>
 
             <div class="right-align">
-                <button id="btnConsultar" type="button" class="waves-effect waves-light btn blue darken-4">Consultar</button>
-                <a class="waves-effect waves-light btn blue darken-4 modal-trigger" href="#modal1">Agregar dispositivo</a>
+                <button id="btnConsultar" type="button" disabled
+                    class="waves-effect waves-light btn blue darken-4">Consultar</button>
+                <a class="waves-effect waves-light btn blue darken-4 modal-trigger" href="#modal1">Agregar
+                    dispositivo</a>
             </div>
         </section>
     </main>
@@ -148,7 +135,7 @@
                         <select class="browser-default" id="iTipo" name="type" required>
                             <option value="" disabled selected>Seleccioná un tipo</option>
                             <option value="0">Switch</option>
-                            <option value="1">Cooler</option>
+                            <option value="1">Multinivel</option>
                         </select>
                     </div>
                     <div class="input-field col s12">
@@ -166,7 +153,7 @@
             </div>
         </form>
     </div>
-    
+
     <!-- Edit device Modal -->
     <div id="modalEditarDispositivo" class="modal" role="dialog" aria-modal="true"
         aria-labelledby="tituloEditarDispositivo">
@@ -183,7 +170,7 @@
                     <div class="input-field col s12 m6">
                         <select id="iEditarTipo" name="type" disabled>
                             <option value="0">Switch</option>
-                            <option value="1">Cooler</option>
+                            <option value="1">Multinivel</option>
                         </select>
                         <label for="iEditarTipo">Tipo</label>
                     </div>
@@ -197,7 +184,8 @@
             <div class="modal-footer">
                 <button type="button"
                     class="modal-close waves-effect btn-flat blue-text text-darken-4">Cancelar</button>
-                <button type="submit" class="btn blue darken-4 waves-effect waves-light" disabled>Guardar cambios</button>
+                <button type="submit" class="btn blue darken-4 waves-effect waves-light" disabled>Guardar
+                    cambios</button>
             </div>
         </form>
     </div>
@@ -212,23 +200,6 @@
             <button type="button" class="modal-close waves-effect waves-light btn red darken-4">Eliminar</button>
         </div>
     </div>
-    <script>
-        const nombreEditar = document.getElementById("iEditarNombre");
-        const tipoEditar = document.getElementById("iEditarTipo");
-        const descripcionEditar = document.getElementById("iEditarDescripcion");
-
-        document.querySelectorAll('[data-target="modalEditarDispositivo"]').forEach((boton) => {
-            boton.addEventListener("click", () => {
-                const fila = boton.closest("li");
-                nombreEditar.value = fila.querySelector(".title").textContent;
-                tipoEditar.value = fila.dataset.tipo;
-                descripcionEditar.value = fila.querySelector("[data-descripcion]").textContent;
-
-                M.FormSelect.init(tipoEditar);
-                M.updateTextFields();
-            });
-        });
-    </script>
 </body>
 
 </html>
